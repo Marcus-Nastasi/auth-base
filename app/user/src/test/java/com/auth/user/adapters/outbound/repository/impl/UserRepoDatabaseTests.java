@@ -3,8 +3,11 @@ package com.auth.user.adapters.outbound.repository.impl;
 import com.auth.core.domain.User;
 import com.auth.core.domain.enums.UserRole;
 import com.auth.core.domain.enums.UserStatus;
+import com.auth.core.exceptions.InternalException;
+import com.auth.core.shared.Errors;
 import com.auth.user.adapters.outbound.mappers.UserEntityMapper;
 import com.auth.user.adapters.outbound.repository.config.JpaDatabaseTestBase;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @Transactional
 final class UserRepoDatabaseTests extends JpaDatabaseTestBase {
@@ -127,5 +133,26 @@ final class UserRepoDatabaseTests extends JpaDatabaseTestBase {
 
         assertNotNull(resp);
         assertEquals(user.getCpf(), resp.getCpf());
+    }
+
+    @Test
+    void shouldThrowWhenSavedUserNull() {
+        // delete already created user
+        if (mergedUser != null && mergedUser.getId() != null) {
+            userJpaRepo.deleteById(mergedUser.getId());
+
+            final var resp = assertDoesNotThrow(() -> userRepo.findById(mergedUser.getId()));
+
+            assertNotNull(resp);
+            assertFalse(resp.isPresent());
+        }
+
+        final var em = mock(EntityManager.class);
+        when(em.merge(any())).thenReturn(null);
+
+        final var resp = assertThrows(InternalException.class, () -> new UserRepo(userJpaRepo, em).save(user));
+
+        assertNotNull(resp);
+        assertTrue(resp.getMessage().contains(Errors.COULD_NOT_SAVE_USER.getMsg()));
     }
 }

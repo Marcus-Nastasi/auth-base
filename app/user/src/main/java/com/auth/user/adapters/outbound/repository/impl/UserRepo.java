@@ -100,7 +100,7 @@ public class UserRepo implements FindUserPort, SaveUserPort {
             entityManager.flush();
 
             return UserEntityMapper.INSTANCE.toDomain(savedUserEntity);
-        } catch (Exception e) {
+        } catch (final Exception e) {
             Logger.error(LOG_CODE, "Could not save user, internal error", e.getMessage(), e);
             throw new InternalException(e);
         }

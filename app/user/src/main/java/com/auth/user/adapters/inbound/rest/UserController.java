@@ -151,15 +151,8 @@ public class UserController {
     @GetMapping(value = "/inactivate", produces = APPLICATION_JSON_VALUE)
     public ResponseEntity<SuperSetResponseDto<UserByIdResponseDto>> inactivate(@RequestParam("email") String email,
                                                                                @RequestHeader(value = "Authorization") String token) {
-        //final User fromEmail = useCase.findByEmail(email);
-
-        //idEqualsOrAdminInterceptor.validate(new Object[]{fromEmail.getId(), token});
-
         final User user = useCase.inactivate(email);
-
-        final var response = new SuperSetResponseDto<>(UserResponseMapper.INSTANCE.toUserByIdResponse(user));
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new SuperSetResponseDto<>(UserResponseMapper.INSTANCE.toUserByIdResponse(user)));
     }
 
     @PatchMapping(value = "/{id}", produces = APPLICATION_JSON_VALUE)

@@ -26,7 +26,7 @@ public class CustomPasswordGrantAuthenticationConverter implements Authenticatio
          return null;
 
       final Authentication clientPrincipal = SecurityContextHolder.getContext().getAuthentication();
-      if (clientPrincipal == null)
+      if (clientPrincipal == null || !clientPrincipal.isAuthenticated())
          throw new OAuth2AuthenticationException(OAuth2ErrorCodes.UNAUTHORIZED_CLIENT);
 
       RegisteredClient registeredClient = null;
@@ -47,10 +47,10 @@ public class CustomPasswordGrantAuthenticationConverter implements Authenticatio
 
       final var scopeParam = request.getParameter(OAuth2ParameterNames.SCOPE);
       final Set<String> requestedScopes = StringUtils.hasText(scopeParam)
-              ? Stream.of(scopeParam.split(" "))
-                  .filter(StringUtils::hasText)
-                  .collect(Collectors.toSet())
-              : Collections.emptySet();
+           ? Stream.of(scopeParam.split(" "))
+               .filter(StringUtils::hasText)
+               .collect(Collectors.toSet())
+           : Collections.emptySet();
 
       final var clientScopes = registeredClient.getScopes();
 
@@ -61,9 +61,9 @@ public class CustomPasswordGrantAuthenticationConverter implements Authenticatio
 
    private void checkGrantTypes(final String requestGrantType, final Set<AuthorizationGrantType> clientGrantTypes) throws OAuth2AuthenticationException {
       final var clientGrantTypeStringSet = clientGrantTypes.stream()
-              .filter(Objects::nonNull)
-              .map(AuthorizationGrantType::getValue)
-              .collect(Collectors.toSet());
+           .filter(Objects::nonNull)
+           .map(AuthorizationGrantType::getValue)
+           .collect(Collectors.toSet());
 
       if (!clientGrantTypeStringSet.contains(requestGrantType))
          throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
