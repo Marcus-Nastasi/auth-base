@@ -8,6 +8,7 @@ import com.auth.core.exceptions.ForbiddenException;
 import com.auth.core.ports.outbound.auth.PersonalizedTokenPort;
 import com.auth.core.ports.inbound.auth.HttpInterceptor;
 import com.auth.core.ports.inbound.user.UserUseCasePort;
+import com.auth.core.shared.Logger;
 import com.auth.user.adapters.inbound.input.UserRequestDto;
 import com.auth.user.adapters.inbound.input.UserUpdateRequestDto;
 import com.auth.user.adapters.inbound.mappers.UserRequestMapper;
@@ -23,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,6 +39,8 @@ import static org.springframework.http.MediaType.TEXT_HTML_VALUE;
 @RestController
 @RequestMapping(value = "/api/v1/users")
 public class UserController {
+
+    private static final String LOG_CODE = "USER-CONTROLLER";
 
     private final UserUseCasePort useCase;
     private final HttpInterceptor idEqualsOrAdminInterceptor;
@@ -57,7 +61,7 @@ public class UserController {
     }
 
     @GetMapping(produces = APPLICATION_JSON_VALUE)
-    @PreAuthorize("hasAllAuthorities('SCOPE_users.read','SCOPE_users.admin')")
+    @PreAuthorize("hasAuthority('SCOPE_users.read') and hasAuthority('SCOPE_users.admin')")
     public ResponseEntity<PageResponse<UserByIdResponseDto>> getAll(@RequestParam(value = "page") final int page,
                                                                     @RequestParam(value = "size") final int size,
                                                                     @RequestParam(value = "email", required = false)
@@ -88,14 +92,14 @@ public class UserController {
         );
 
         final PageResponse<UserByIdResponseDto> response = PageResponse.<UserByIdResponseDto>builder()
-                .page(result.page())
-                .size(result.size())
-                .nextPage(result.nextPage())
-                .nextPageLink(httpServletRequest.getRequestURL().toString()+"?page="+(page+1)+"&size="+size)
-                .data(result.data().stream()
-                    .map(UserResponseMapper.INSTANCE::toUserByIdResponse)
-                    .collect(Collectors.toSet()))
-                .build();
+            .page(result.page())
+            .size(result.size())
+            .nextPage(result.nextPage())
+            .nextPageLink(httpServletRequest.getRequestURL().toString()+"?page="+result.nextPage()+"&size="+size)
+            .data(result.data().stream()
+                .map(UserResponseMapper.INSTANCE::toUserByIdResponse)
+                .collect(Collectors.toSet()))
+            .build();
 
         return ResponseEntity.ok(response);
     }
@@ -104,9 +108,7 @@ public class UserController {
     public ResponseEntity<SuperSetResponseDto<UserByIdResponseDto>> getById(@PathVariable("id") UUID userId,
                                                                             @RequestHeader(value = "Authorization") String token) {
         idEqualsOrAdminInterceptor.validate(new Object[]{userId, token});
-
         final User user = useCase.findById(userId);
-
         return ResponseEntity.ok(new SuperSetResponseDto<>(UserResponseMapper.INSTANCE.toUserByIdResponse(user)));
     }
 
@@ -133,8 +135,15 @@ public class UserController {
             """, user.getEmail());
 
             return ResponseEntity.accepted().body(responseMessage);
-        } catch (Exception e) {
+        } catch (final JwtException e) {
+            Logger.error(LOG_CODE, "Error decoding token", e.getMessage(), e);
             throw new ForbiddenException(e.getMessage(), e);
+        } catch (final IllegalArgumentException e) {
+            Logger.error(LOG_CODE, "Sub is not UUID", e.getMessage(), e);
+            throw new ForbiddenException("Sub is not UUID", e);
+        } catch (final Exception e) {
+            Logger.error(LOG_CODE, "Generic error activating email", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 
@@ -143,23 +152,15 @@ public class UserController {
         try {
             useCase.resendEmail(email);
             return ResponseEntity.accepted().build();
-        } catch (Exception e) {
+        } catch (final Exception e) {
             return ResponseEntity.badRequest().build();
         }
     }
 
     @GetMapping(value = "/inactivate", produces = APPLICATION_JSON_VALUE)
-    public ResponseEntity<SuperSetResponseDto<UserByIdResponseDto>> inactivate(@RequestParam("email") String email,
-                                                                               @RequestHeader(value = "Authorization") String token) {
-        //final User fromEmail = useCase.findByEmail(email);
-
-        //idEqualsOrAdminInterceptor.validate(new Object[]{fromEmail.getId(), token});
-
+    public ResponseEntity<SuperSetResponseDto<UserByIdResponseDto>> inactivate(@RequestParam("email") String email) {
         final User user = useCase.inactivate(email);
-
-        final var response = new SuperSetResponseDto<>(UserResponseMapper.INSTANCE.toUserByIdResponse(user));
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new SuperSetResponseDto<>(UserResponseMapper.INSTANCE.toUserByIdResponse(user)));
     }
 
     @PatchMapping(value = "/{id}", produces = APPLICATION_JSON_VALUE)

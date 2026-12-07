@@ -22,10 +22,9 @@ public class ValidCpfValidator implements ConstraintValidator<ValidCpf, String> 
         this.fieldName = constraintAnnotation.fieldName();
     }
 
-
     @Override
     public boolean isValid(final String s, final ConstraintValidatorContext context) {
-        if (s == null || s.length() != 11 || !isNumeric(s)) {
+        if (s == null || s.trim().length() != 11 || !isNumeric(s)) {
             writeContext(context, message, fieldName);
             return false;
         }

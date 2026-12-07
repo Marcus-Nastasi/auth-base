@@ -3,8 +3,6 @@ package com.auth.core.shared;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +18,6 @@ import java.util.UUID;
 public final class Logger {
 
     private Logger() {}
-
-    private static final ObjectMapper objectMapper;
-
-    static {
-        objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    }
 
     @Getter
     @RequiredArgsConstructor
@@ -59,7 +51,7 @@ public final class Logger {
         @JsonProperty("exception")
         private final String exception;
 
-        @JsonProperty("time")
+        @JsonProperty("timestamp")
         private final Instant timestamp;
 
         @JsonProperty("log_id")
@@ -85,7 +77,7 @@ public final class Logger {
 
         String jsonLog = null;
         try {
-            jsonLog = objectMapper.writeValueAsString(loggerJson);
+            jsonLog = Constants.OBJECT_MAPPER.writeValueAsString(loggerJson);
         } catch (final JsonProcessingException e) {
             log.error("LOGGER: Error processing JSON on Logger: {}", e.getMessage());
             throw new RuntimeException(e.getMessage(), e);

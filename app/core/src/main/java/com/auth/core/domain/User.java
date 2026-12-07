@@ -46,6 +46,8 @@ public final class User implements Serializable {
     }
 
     public User update(final User data, final LocalDateTime moment) {
+        if (data == null) return null;
+
         Optional.ofNullable(data.getEmail()).ifPresent(this::setEmail);
         Optional.ofNullable(data.getCpf()).ifPresent(this::setCpf);
         Optional.ofNullable(data.getFirstName()).ifPresent(this::setFirstName);

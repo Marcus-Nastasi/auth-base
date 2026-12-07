@@ -77,29 +77,31 @@ final class CustomPasswordGrantAuthenticationConverterTests {
    @Test
    @DisplayName("should throw when client principal not instance of OAuth2ClientAuthenticationToken")
    void shouldThrowExceptionWhenClientPrincipalNotInstance() {
-      SecurityContextHolder.getContext().setAuthentication(mock(Authentication.class));
+      final var notClientToken = mock(Authentication.class);
+      when(notClientToken.isAuthenticated()).thenReturn(true);
+      SecurityContextHolder.getContext().setAuthentication(notClientToken);
 
-      when(request.getParameter(OAuth2ParameterNames.GRANT_TYPE)).thenReturn(CustomPasswordGrantAuthenticationToken.GRANT_TYPE.getValue());
+      when(request.getParameter(OAuth2ParameterNames.GRANT_TYPE))
+              .thenReturn(CustomPasswordGrantAuthenticationToken.GRANT_TYPE.getValue());
 
       final var result = assertThrows(OAuth2AuthenticationException.class, () -> converter.convert(request));
 
-      assertNotNull(result);
       assertEquals(OAuth2ErrorCodes.INVALID_CLIENT, result.getError().getErrorCode());
    }
 
    @Test
    @DisplayName("should throw when registered client is null")
    void shouldThrowWhenRegisteredClientNull() {
-      authentication = mock(OAuth2ClientAuthenticationToken.class);
+      final var clientToken = mock(OAuth2ClientAuthenticationToken.class);
+      when(clientToken.isAuthenticated()).thenReturn(true);
+      when(clientToken.getRegisteredClient()).thenReturn(null);
+      SecurityContextHolder.getContext().setAuthentication(clientToken);
 
-      when(request.getParameter(OAuth2ParameterNames.GRANT_TYPE)).thenReturn(CustomPasswordGrantAuthenticationToken.GRANT_TYPE.getValue());
-      when(authentication.getPrincipal()).thenReturn(null);
-
-      SecurityContextHolder.getContext().setAuthentication(authentication);
+      when(request.getParameter(OAuth2ParameterNames.GRANT_TYPE))
+              .thenReturn(CustomPasswordGrantAuthenticationToken.GRANT_TYPE.getValue());
 
       final var result = assertThrows(OAuth2AuthenticationException.class, () -> converter.convert(request));
 
-      assertNotNull(result);
       assertEquals(OAuth2ErrorCodes.INVALID_CLIENT, result.getError().getErrorCode());
    }
 
