@@ -6,10 +6,12 @@ import com.auth.core.annotations.ValidCpf;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Size;
+import lombok.Builder;
 
 import java.io.Serializable;
 import java.time.LocalDate;
 
+@Builder
 @JsonInclude
 public record UserRequestDto(
 

@@ -232,7 +232,10 @@ public class UserUseCase implements UserUseCasePort {
 
         Logger.info(LOG_CODE, "Updating user...");
 
-        return ofNullable(saveUserPort.save(existingUser.update(user, moment))).map(u -> {
+        final User updatedUser = existingUser.update(user, moment);
+        final Optional<User> savedUpdatedUser = ofNullable(saveUserPort.save(updatedUser));
+
+        return savedUpdatedUser.map(u -> {
             Logger.info(LOG_CODE, "Successfully updated user: ", u);
             return u;
         }).orElseThrow(() -> {

@@ -1,11 +1,14 @@
 package com.auth.user.adapters.inbound.handler;
 
+import com.auth.core.exceptions.ForbiddenException;
 import com.auth.core.exceptions.NotFoundException;
 import com.auth.core.shared.AppError;
 import com.auth.user.adapters.inbound.exceptions.UnprocessableEntityException;
 import com.auth.user.adapters.inbound.output.SuperSetErrorResponseDto;
 import com.auth.user.adapters.inbound.rest.UserController;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.velocity.runtime.directive.contrib.For;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +29,11 @@ public class UserExceptionHandler {
     @ExceptionHandler(value = NotFoundException.class)
     public ResponseEntity<Object> handleNotFoundException(final NotFoundException e) {
         return ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler(value = ForbiddenException.class)
+    public ResponseEntity<Object> handleForbiddenException(final ForbiddenException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
 
     @ExceptionHandler(value = {MethodArgumentNotValidException.class})
